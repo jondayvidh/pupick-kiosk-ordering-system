@@ -1,28 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#7a0000">
-  <title>PUPick</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7a0000">
+<title>PUPick Kiosk Ordering System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="kiosk">
-    <nav class="stepper" id="stepper" aria-label="Checkout progress" hidden></nav>
-    <main id="screen" tabindex="-1"></main>
-    <button class="fab" id="fab" data-action="open-cart" aria-label="Open cart" hidden></button>
-
-    <div class="overlay" id="overlay" hidden>
-      <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
-    </div>
-    <div class="toast" id="toast" role="status"></div>
-  </div>
-
-  <script src="script.js"></script>
+<div class="kiosk">
+<nav class="stepper" id="stepper" aria-label="Checkout progress" hidden></nav>
+<main id="screen" tabindex="-1"></main>
+<button class="fab" id="fab" data-action="open-cart" aria-label="Open cart" hidden></button>
+<div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+</div>
+<script src="script.js"></script>
 </body>
 </html>
