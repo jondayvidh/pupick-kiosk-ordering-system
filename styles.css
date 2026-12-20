@@ -48,9 +48,6 @@
 *::-webkit-scrollbar { display: none; }
 svg { flex: none; width: 1.4em; height: 1.4em; }
 .px { shape-rendering: crispEdges; }
-.px .c { fill: currentColor; }
-.px .a { fill: var(--px-a, var(--gold-deep)); }
-.btn-primary, .btn-danger, .fab { --px-a: var(--gold); }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { display: grid; place-items: center; font: var(--type-body); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; letter-spacing: var(--ls-body); color: var(--ink); background: var(--backdrop); -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 input, textarea, .selectable { -webkit-user-select: text; user-select: text; }
@@ -294,6 +291,7 @@ textarea { width: 100%; min-height: 96px; padding: var(--s-4); font: inherit; ba
 .confirm > .card, .confirm > .notice, .confirm > .sum-actions { width: min(100%, 800px); }
 .tick { display: grid; place-items: center; width: 120px; height: 120px; color: #fff; background: var(--ok); border-radius: 50%; animation: pop .4s ease; }
 .tick svg { width: 60px; height: 60px; }
+.empty .em svg, .dialog-icon svg, .tick svg { stroke-width: 1.75; }
 .order-card { padding: var(--s-7); }
 .order-no { display: block; font: var(--type-display); letter-spacing: var(--ls-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .pay-facts { display: grid; grid-template-columns: repeat(3, 1fr); padding: var(--s-6) var(--s-3); }
