@@ -25,11 +25,10 @@ const STEP_NAMES = ['Stall', 'Menu', 'Review', 'Summary'];
 const STEP_OF = { stalls: 1, menu: 2, cart: 3, summary: 4 };
 const HERO_PHRASES = ['Pick a stall.', 'Pick a meal.', 'Pick it up.'];
 
-/* ---------- Illustrated icons ----------
-   Icons are drawn the way the landing illustration is: on a pixel grid, in stepped silhouettes and in the
-   same maroon, cream and gold palette. Each map below is one icon (. = empty). Stall icons are 16 x 16
-   sprites with a dark outline so they read on both the maroon and the cream tiles. Interface icons are
-   12 x 12 glyphs that take the colour of the text around them (#), plus one gold accent (a). */
+/* ---------- Illustrated stall icons ----------
+   The six stall icons are drawn the way the landing illustration is: on a pixel grid, in stepped
+   silhouettes and in the same maroon, cream and gold palette. Each map below is one 16 x 16 sprite
+   (. = empty) with a dark outline so it reads on both the maroon and the cream tiles. */
 function pixelSvg(rows, pal) {
   const w = rows[0].length, h = rows.length, runs = {};
   rows.forEach((row, y) => {
@@ -43,7 +42,7 @@ function pixelSvg(rows, pal) {
     }
   });
   const paths = Object.keys(runs).map(k =>
-    `<path ${pal ? `fill="${pal[k]}"` : `class="${k === 'a' ? 'a' : 'c'}"`} d="${runs[k].join('')}"/>`).join('');
+    `<path fill="${pal[k]}" d="${runs[k].join('')}"/>`).join('');
   return `<svg class="px" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${paths}</svg>`;
 }
 
@@ -158,121 +157,20 @@ const STALL_ART = {
     '................'
   ]
 };
-const UI_ART = {
-  back: [
-    '............',
-    '............',
-    '......##....',
-    '.....##.....',
-    '....##......',
-    '...##.......',
-    '...##.......',
-    '....##......',
-    '.....##.....',
-    '......##....',
-    '............',
-    '............'
-  ],
-  search: [
-    '............',
-    '..######....',
-    '.##....##...',
-    '.#.aa...#...',
-    '.#.a....#...',
-    '.#......#...',
-    '.#......#...',
-    '.##....##...',
-    '..######....',
-    '........##..',
-    '.........##.',
-    '..........##'
-  ],
-  close: [
-    '............',
-    '............',
-    '..##....##..',
-    '...##..##...',
-    '....####....',
-    '.....##.....',
-    '.....##.....',
-    '....####....',
-    '...##..##...',
-    '..##....##..',
-    '............',
-    '............'
-  ],
-  plus: [
-    '............',
-    '............',
-    '.....##.....',
-    '.....##.....',
-    '.....##.....',
-    '..########..',
-    '..########..',
-    '.....##.....',
-    '.....##.....',
-    '.....##.....',
-    '............',
-    '............'
-  ],
-  cart: [
-    '............',
-    '....####....',
-    '...##..##...',
-    '...#....#...',
-    '...#....#...',
-    '.##########.',
-    '.#a#a#a#a##.',
-    '.##########.',
-    '..#a#a#a##..',
-    '..########..',
-    '............',
-    '............'
-  ],
-  check: [
-    '............',
-    '............',
-    '.........##.',
-    '........##..',
-    '.......##...',
-    '.##...##....',
-    '..##.##.....',
-    '...###......',
-    '....##......',
-    '............',
-    '............',
-    '............'
-  ],
-  clock: [
-    '............',
-    '...######...',
-    '..##....##..',
-    '.##..aa..##.',
-    '.#...aa...#.',
-    '.#...aa...#.',
-    '.#...aaaa.#.',
-    '.##......##.',
-    '..##....##..',
-    '...######...',
-    '............',
-    '............'
-  ],
-  warn: [
-    '............',
-    '.....##.....',
-    '....#..#....',
-    '....#aa#....',
-    '...##aa##...',
-    '...#.aa.#...',
-    '..##.aa.##..',
-    '..#......#..',
-    '.##..aa..##.',
-    '.#........#.',
-    '.##########.',
-    '............'
-  ]
+// Interface icons are conventional line icons: 24 px grid, 2 px round strokes, drawn in the colour of the
+// surrounding text. They stay visually separate from the illustrated stall icons.
+const lineIcon = body =>
+  `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+const ic = {
+  back: lineIcon('<path d="M15 18l-6-6 6-6"/>'),
+  search: lineIcon('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  close: lineIcon('<path d="M6 6l12 12M18 6L6 18"/>'),
+  plus: lineIcon('<path d="M12 5v14M5 12h14"/>'),
+  cart: lineIcon('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3.5h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/>'),
+  check: lineIcon('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  clock: lineIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  warn: lineIcon('<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2h.01"/>')
 };
-const ic = Object.fromEntries(Object.entries(UI_ART).map(([k, rows]) => [k, pixelSvg(rows)]));
 const stallIcon = Object.fromEntries(Object.entries(STALL_ART).map(([k, rows]) => [k, pixelSvg(rows, STALL_PAL)]));
 const tile = (stall, extra = '') => `<div class="ph${extra ? ` ${extra}` : ''}" aria-hidden="true">${stall.icon}</div>`;
 
