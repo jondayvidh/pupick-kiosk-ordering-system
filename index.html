@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Choose a PUP food stall, build your order, then pay at the stall.">
 <meta name="theme-color" content="#7a0000">
 <title>PUPick Kiosk Ordering System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +14,7 @@
 <body>
 <div class="kiosk">
 <nav class="stepper" id="stepper" aria-label="Checkout progress" hidden></nav>
-<main id="screen" tabindex="-1"></main>
+<main id="screen" tabindex="-1"><noscript><p class="noscript">PUPick needs JavaScript to take orders. Turn it on and reload, or order at the stall.</p></noscript></main>
 <button class="fab" id="fab" data-action="open-cart" aria-label="Open cart" hidden></button>
 <div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
