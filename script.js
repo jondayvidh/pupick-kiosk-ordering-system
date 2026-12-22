@@ -1,8 +1,6 @@
 'use strict';
 const KIOSK_W = 1080;
 const KIOSK_H = 1920;
-const COMPACT_QUERY = '(max-width: 760px), (pointer: coarse) and (max-height: 1200px)';
-const FLUID_QUERY = '(max-width: 760px), (max-height: 1200px), (orientation: landscape)';
 const MAX_SCALE = 2;
 const IDLE_MS = 60000;
 const WARN_S = 10;
@@ -388,7 +386,6 @@ const cartLabel = n => `Review order, ${n} ${plural(n, 'item')}`;
 const peso = n => '₱' + n.toFixed(2);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const isCompact = () => window.matchMedia(COMPACT_QUERY).matches;
 const stallById = id => DATA.stalls.find(s => s.id === id);
 const stallObj = () => stallById(S.stall);
 const itemById = id => DATA.items.find(i => i.id === id);
@@ -434,15 +431,14 @@ function fitKiosk() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const fit = Math.min(w / KIOSK_W, h / KIOSK_H);
-  const compact = window.matchMedia(FLUID_QUERY).matches;
-  const scale = compact ? 1 : Math.min(MAX_SCALE, h > w ? fit : fit * 0.95);
+  const scale = Math.min(MAX_SCALE, h > w ? fit : fit * 0.95);
   const root = document.documentElement;
   const dpr = window.devicePixelRatio || 1;
   const snap = v => Math.round(v * dpr) / dpr;
   root.style.setProperty('--kiosk-scale', +scale.toFixed(4));
   root.style.setProperty('--kiosk-x', `${snap((w - KIOSK_W * scale) / 2)}px`);
   root.style.setProperty('--kiosk-y', `${snap((h - KIOSK_H * scale) / 2)}px`);
-  root.classList.toggle('is-fullbleed', !compact && Math.abs(KIOSK_W * scale - w) < 1.5 && Math.abs(KIOSK_H * scale - h) < 1.5);
+  root.classList.toggle('is-fullbleed', Math.abs(KIOSK_W * scale - w) < 1.5 && Math.abs(KIOSK_H * scale - h) < 1.5);
 }
 function syncFabSafeArea() {
   const fab = $('fab');
@@ -627,7 +623,6 @@ function showIdleWarning() {
 function idleReset() {
   clearTimeout(timers.idle);
   clearInterval(timers.warnCd);
-  if (isCompact()) return;
   if (S.screen === 'home') return;
   timers.idle = setTimeout(showIdleWarning, S.screen === 'summary' ? SUMMARY_IDLE_MS - WARN_S * 1000 : IDLE_MS);
 }
@@ -818,7 +813,6 @@ function renderMenu() {
     S.focusItem = null;
     if (el) {
       grid.scrollTo({ top: Math.max(0, el.offsetTop - 16), behavior: 'instant' });
-      if (grid.scrollHeight <= grid.clientHeight) el.scrollIntoView({ block: 'nearest' });
       el.classList.add('is-found');
       clearTimeout(timers.found);
       timers.found = setTimeout(() => el.classList.remove('is-found'), FOUND_MS);
@@ -1055,7 +1049,7 @@ views.summary = () => {
     </div>`;
   }).join('');
   return `<section class="screen is-centered">
-    ${screenHead({ title: 'Now Pay at the Stall', lede: `<span class="kiosk-only">Print a slip or note your order reference, then pay at ${esc(o.stall)}.</span><span class="mobile-only">Show this screen to the staff at ${esc(o.stall)} and pay there.</span> Your order isn’t placed until you pay.`, center: true })}
+    ${screenHead({ title: 'Now Pay at the Stall', lede: `Print a slip or note your order reference, then pay at ${esc(o.stall)}. Your order isn’t placed until you pay.`, center: true })}
     <div class="confirm stage">
       <div class="card order-card">
         <span class="fact-label">Order Reference</span>
@@ -1079,18 +1073,18 @@ function renderSummary() {
   const box = $('sumActions');
   if (!box) return;
   box.innerHTML = `<div class="done-actions">
-      <button class="btn-secondary btn-lg kiosk-only" id="printBtn" data-action="print">Print Slip</button>
+      <button class="btn-secondary btn-lg" id="printBtn" data-action="print">Print Slip</button>
       <button class="btn-primary btn-lg" id="newBtn" data-action="new-order">Start New Order</button>
     </div>
-    <p class="muted kiosk-only">This screen clears after a minute of inactivity. You’ll get a warning first.</p>`;
+    <p class="muted">This screen clears after a minute of inactivity. You’ll get a warning first.</p>`;
   syncPrintButton();
 }
 function syncPrintButton() {
   const btn = $('printBtn');
   if (!btn) return;
   const printing = S.printStatus === 'printing';
-  const printFirst = !isCompact() && S.printStatus !== 'done';
-  btn.className = `${printFirst ? 'btn-primary' : 'btn-secondary'} btn-lg kiosk-only`;
+  const printFirst = S.printStatus !== 'done';
+  btn.className = `${printFirst ? 'btn-primary' : 'btn-secondary'} btn-lg`;
   $('newBtn').className = `${printFirst ? 'btn-secondary' : 'btn-primary'} btn-lg`;
   btn.textContent = PRINT_LABELS[S.printStatus] || 'Print Slip';
   ['aria-busy', 'aria-disabled'].forEach(attr => { if (printing) btn.setAttribute(attr, 'true'); else btn.removeAttribute(attr); });
@@ -1180,11 +1174,11 @@ document.addEventListener('focusin', ({ target }) => {
     if (over > 0) box.scrollTop += over;
   }, 300);
 });
-document.addEventListener('contextmenu', e => { if (!isCompact()) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { e.preventDefault(); });
 let fitFrame = 0;
 window.addEventListener('resize', () => {
   cancelAnimationFrame(fitFrame);
-  fitFrame = requestAnimationFrame(() => { fitKiosk(); syncFabSafeArea(); syncPrintButton(); });
+  fitFrame = requestAnimationFrame(() => { fitKiosk(); syncFabSafeArea(); });
 });
 fitKiosk();
 renderScreen();
