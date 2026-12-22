@@ -2,6 +2,7 @@
 const KIOSK_W = 1080;
 const KIOSK_H = 1920;
 const COMPACT_QUERY = '(max-width: 760px), (pointer: coarse) and (max-height: 1200px)';
+const FLUID_QUERY = '(max-width: 760px), (max-height: 1200px), (orientation: landscape)';
 const MAX_SCALE = 2;
 const IDLE_MS = 60000;
 const WARN_S = 10;
@@ -433,7 +434,7 @@ function fitKiosk() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const fit = Math.min(w / KIOSK_W, h / KIOSK_H);
-  const compact = isCompact();
+  const compact = window.matchMedia(FLUID_QUERY).matches;
   const scale = compact ? 1 : Math.min(MAX_SCALE, h > w ? fit : fit * 0.95);
   const root = document.documentElement;
   const dpr = window.devicePixelRatio || 1;
@@ -493,6 +494,7 @@ function renderScreen() {
   renderStepper();
   $('screen').innerHTML = views[S.screen]();
   hooks[S.screen]?.();
+  document.title = S.screen === 'home' ? 'PUPick Kiosk Ordering System' : `${$('screen').querySelector('h1').textContent} | PUPick`;
 }
 function go(screen) {
   markSwap();
@@ -854,7 +856,7 @@ function openItemModal(item, line = null) {
       </div>
       ${item.opts.length ? `<div class="opt-groups">${item.opts.map(optionGroup).join('')}</div>` : ''}
       <div class="modal-section field">
-        <h3><label for="note">Order Notes <span class="muted">Optional</span></label></h3>
+        <h3><label for="note">Order Notes <span class="muted">Optional, up to 120 characters</span></label></h3>
         <textarea id="note" rows="2" maxlength="120" placeholder="Example: no onions, sauce on the side" enterkeyhint="done" autocapitalize="sentences"></textarea>
       </div>
     </div>
