@@ -1,7 +1,7 @@
 'use strict';
 const KIOSK_W = 1080;
 const KIOSK_H = 1920;
-const MOBILE_MAX = 760;
+const COMPACT_QUERY = '(max-width: 760px), (pointer: coarse) and (max-height: 1200px)';
 const MAX_SCALE = 2;
 const IDLE_MS = 60000;
 const WARN_S = 10;
@@ -387,7 +387,7 @@ const cartLabel = n => `Review order, ${n} ${plural(n, 'item')}`;
 const peso = n => '₱' + n.toFixed(2);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const isCompact = () => window.matchMedia(`(max-width: ${MOBILE_MAX}px)`).matches;
+const isCompact = () => window.matchMedia(COMPACT_QUERY).matches;
 const stallById = id => DATA.stalls.find(s => s.id === id);
 const stallObj = () => stallById(S.stall);
 const itemById = id => DATA.items.find(i => i.id === id);
@@ -433,7 +433,7 @@ function fitKiosk() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const fit = Math.min(w / KIOSK_W, h / KIOSK_H);
-  const compact = w <= MOBILE_MAX;
+  const compact = isCompact();
   const scale = compact ? 1 : Math.min(MAX_SCALE, h > w ? fit : fit * 0.95);
   const root = document.documentElement;
   const dpr = window.devicePixelRatio || 1;
@@ -816,6 +816,7 @@ function renderMenu() {
     S.focusItem = null;
     if (el) {
       grid.scrollTo({ top: Math.max(0, el.offsetTop - 16), behavior: 'instant' });
+      if (grid.scrollHeight <= grid.clientHeight) el.scrollIntoView({ block: 'nearest' });
       el.classList.add('is-found');
       clearTimeout(timers.found);
       timers.found = setTimeout(() => el.classList.remove('is-found'), FOUND_MS);
