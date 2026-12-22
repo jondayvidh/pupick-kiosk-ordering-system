@@ -14,6 +14,7 @@ const FOUND_MS = 2400;
 const PRINT_MS = 2000;
 const PRINT_FAIL_RATE = .1;
 const MAX_QTY = 20;
+const BIRDS_SETTLE_MS = 4000;
 const STEP_NAMES = ['Stall', 'Menu', 'Review', 'Summary'];
 const STEP_OF = { stalls: 1, menu: 2, cart: 3, summary: 4 };
 const HERO_PHRASES = ['Pick a stall.', 'Pick a meal.', 'Pick it up.'];
@@ -673,10 +674,23 @@ views.home = () => `<section class="screen welcome">
       </div>
     </div>
   </section>`;
+function settleBirds() {
+  clearTimeout(timers.birds);
+  const art = document.querySelector('.hero-art');
+  const slow = step => {
+    if (!art.isConnected) return;
+    const loops = art.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations === Infinity);
+    if (!step) return loops.forEach(a => a.pause());
+    loops.forEach(a => a.updatePlaybackRate(step / 10));
+    timers.birds = setTimeout(slow, 100, step - 1);
+  };
+  timers.birds = setTimeout(slow, BIRDS_SETTLE_MS, 9);
+}
+hooks.home = settleBirds;
 function openHelp() {
   showModal(`${modalHead('How It Works')}
     <div class="modal-body scroll">
-      <ol class="modal-list"><li><b>Pick a stall.</b> Tap Start Ordering, then choose a stall or search for a dish.</li><li><b>Pick a meal.</b> Add items, customize them, then review your order.</li><li><b>Pick it up.</b> Show your order summary to the staff, pay at the stall, and they will prepare your food.</li></ol>
+      <ol class="modal-list"><li><b>Pick a stall.</b> Tap Start Ordering, then choose a stall or search for a dish.</li><li><b>Pick a meal.</b> Add items, customize them, then review your order.</li><li><b>Pick it up.</b> Give the staff your order reference or printed slip and pay at the stall. They will then prepare your food.</li></ol>
       <p class="muted">Need help? Ask a staff member nearby.</p>
     </div>`);
 }
@@ -726,7 +740,7 @@ function renderStalls() {
   let html;
   let msg;
   if (!q) {
-    html = `<div class="stall-list">${stalls.map(stallCard).join('')}</div>`;
+    html = `<h2 class="sr-only">Stalls</h2><div class="stall-list">${stalls.map(stallCard).join('')}</div>`;
     msg = `${stalls.length} ${plural(stalls.length, 'stall')} shown`;
   } else {
     const ids = new Set(stalls.map(s => s.id));
@@ -801,7 +815,7 @@ function renderMenu() {
   const s = stallObj();
   const cat = s.cats.find(c => c.name === S.cat) || s.cats[0];
   const grid = $('menuGrid');
-  grid.innerHTML = cat.items.map(i => `<article class="item" data-item="${i.id}">
+  grid.innerHTML = `<h2 class="sr-only">${esc(cat.name)}</h2>` + cat.items.map(i => `<article class="item" data-item="${i.id}">
       ${tile(s)}
       <div class="body">
         <h3>${esc(i.name)}</h3>
@@ -853,7 +867,7 @@ function openItemModal(item, line = null) {
       </div>
       ${item.opts.length ? `<div class="opt-groups">${item.opts.map(optionGroup).join('')}</div>` : ''}
       <div class="modal-section field">
-        <label for="note"><h3>Order Notes <span class="muted">Optional</span></h3></label>
+        <h3><label for="note">Order Notes <span class="muted">Optional</span></label></h3>
         <textarea id="note" rows="2" maxlength="120" placeholder="Example: no onions, sauce on the side" enterkeyhint="done" autocapitalize="sentences"></textarea>
       </div>
     </div>
@@ -964,14 +978,14 @@ function renderCart(focusSel) {
       <h2>Your Items</h2>
       <div class="cart-lines scroll">${lines || emptyState(ic.cart, 'Your order is empty', 'Add an item from the menu to get started.')}</div>
     </div>
-    <aside class="card cart-summary">
+    <aside class="card cart-summary"${count ? '' : ' hidden'}>
       <dl><div class="sum"><dt>Estimated Preparation<small>Starts after you pay at the stall</small></dt><dd>${esc(s.prep)} min</dd></div></dl>
-      <p class="notice">Next you'll get an order summary to show at ${esc(s.name)}. Pay there, and the staff will confirm your wait.</p>
+      <p class="notice">Next you’ll get an order reference for ${esc(s.name)}. Pay there, and the staff will confirm your wait.</p>
       <dl><div class="sum tot"><dt>Total</dt><dd>${peso(total)}</dd></div></dl>
     </aside>
     <div class="row actions">
-      <button class="btn-secondary btn-lg" data-action="to-menu">Back to Menu</button>
-      <button class="btn-primary btn-lg" data-action="confirm"${count ? '' : ' disabled'}>Confirm Order</button>
+      <button class="${count ? 'btn-secondary' : 'btn-primary'} btn-lg" data-action="to-menu">Back to Menu</button>
+      ${count ? '<button class="btn-primary btn-lg" data-action="confirm">Confirm Order</button>' : ''}
     </div>`;
   const list = view.querySelector('.cart-lines');
   if (list) list.scrollTop = prevTop;
@@ -1038,6 +1052,7 @@ function confirmOrder() {
   S.cart = [];
   S.undo = null;
   S.printStatus = null;
+  hideToast();
   go('summary');
 }
 views.summary = () => {
