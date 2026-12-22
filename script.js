@@ -13,7 +13,6 @@ const UNDO_MS = 5000;
 const FOUND_MS = 2400;
 const PRINT_MS = 2000;
 const PRINT_FAIL_RATE = .1;
-const HERO_DWELL_MS = 3200;
 const MAX_QTY = 20;
 const STEP_NAMES = ['Stall', 'Menu', 'Review', 'Summary'];
 const STEP_OF = { stalls: 1, menu: 2, cart: 3, summary: 4 };
@@ -476,10 +475,9 @@ function renderStepper() {
     seg.firstElementChild.textContent = `${STEP_NAMES[i]}, ${state === 'done' ? 'completed' : state === 'on' ? 'current step' : 'upcoming'}`;
   });
 }
-function screenHead({ title, lede, back, center, ledeId, icon }) {
+function screenHead({ title, lede, back, center, ledeId }) {
   return `<header class="screen-head${center ? ' is-center' : ''}">
     <div class="head-nav">${back ? `<button class="btn-quiet" data-action="${back}">${ic.back} Back</button>` : ''}</div>
-    ${icon ? `<div class="head-icon" aria-hidden="true">${icon}</div>` : ''}
     <h1>${title}</h1>
     <p class="lede"${ledeId ? ` id="${ledeId}"` : ''}>${lede}</p>
   </header>`;
@@ -493,7 +491,6 @@ function renderScreen() {
   fab.setAttribute('aria-label', cartLabel(count));
   syncFabSafeArea();
   renderStepper();
-  clearInterval(timers.hero);
   $('screen').innerHTML = views[S.screen]();
   hooks[S.screen]?.();
 }
@@ -603,12 +600,13 @@ function showIdleWarning() {
   let n = WARN_S;
   const modal = $('modal');
   S.idleFrom = isModalOpen() ? { html: modal.innerHTML, kind: modal.dataset.kind, modal: S.modal } : null;
+  const done = S.screen === 'summary';
   showDialog({
     icon: ic.clock,
-    title: 'Still Ordering?',
-    message: `Your order will be cleared in <b class="dialog-count"><span id="wc">${n}</span> <span id="wu">seconds</span></b> due to inactivity.`,
+    title: done ? 'Still There?' : 'Still Ordering?',
+    message: `${done ? 'This screen and your order reference' : 'Your order'} will be cleared in <b class="dialog-count"><span id="wc">${n}</span> <span id="wu">seconds</span></b> due to inactivity.`,
     extra: '<div class="dialog-timer" aria-hidden="true"><i id="wbar"></i></div>',
-    actions: '<button class="btn-primary btn-lg" data-action="stay">Continue Ordering</button>'
+    actions: `<button class="btn-primary btn-lg" data-action="stay">${done ? 'Keep This Screen' : 'Continue Ordering'}</button>`
   });
   const bar = $('wbar');
   const setBar = left => { bar.style.transform = `scaleX(${Math.max(0, left) / WARN_S})`; };
@@ -628,8 +626,8 @@ function idleReset() {
   clearTimeout(timers.idle);
   clearInterval(timers.warnCd);
   if (isCompact()) return;
-  if (S.screen === 'summary') timers.idle = setTimeout(() => resetSession(), SUMMARY_IDLE_MS);
-  else if (S.screen !== 'home') timers.idle = setTimeout(showIdleWarning, IDLE_MS);
+  if (S.screen === 'home') return;
+  timers.idle = setTimeout(showIdleWarning, S.screen === 'summary' ? SUMMARY_IDLE_MS - WARN_S * 1000 : IDLE_MS);
 }
 const ACTIONS = {
   'to-home': () => {
@@ -663,9 +661,7 @@ views.home = () => `<section class="screen welcome">
         <p class="kicker">Welcome to</p>
         <h1 aria-label="PUPick">PUP<span>ick</span></h1>
         <div class="tagline" id="tagline">
-          <p class="sr-only">${HERO_PHRASES.join(' ')}</p>
-          <p class="tag-stage" aria-hidden="true">${HERO_PHRASES.map((p, k) => `<span class="tag-line" data-pos="${k}">${p}</span>`).join(' ')}</p>
-          <ol class="segs hero-segs" aria-hidden="true">${HERO_PHRASES.map((_, k) => `<li class="seg${k ? '' : ' is-on'}"></li>`).join('')}</ol>
+          <p>${HERO_PHRASES.map(p => `<span>${p}</span>`).join(' ')}</p>
         </div>
       </div>
       ${HERO_ART}
@@ -677,20 +673,6 @@ views.home = () => `<section class="screen welcome">
       </div>
     </div>
   </section>`;
-function startHeroMessage() {
-  const box = $('tagline');
-  if (!box) return;
-  const lines = [...box.querySelectorAll('.tag-line')];
-  const segs = [...box.querySelectorAll('.seg')];
-  let i = 0;
-  const paint = () => {
-    lines.forEach((el, k) => { el.dataset.pos = (k - i + lines.length) % lines.length; });
-    segs.forEach((el, k) => el.classList.toggle('is-on', k === i));
-  };
-  paint();
-  timers.hero = setInterval(() => { i = (i + 1) % lines.length; paint(); }, HERO_DWELL_MS);
-}
-hooks.home = startHeroMessage;
 function openHelp() {
   showModal(`${modalHead('How It Works')}
     <div class="modal-body scroll">
@@ -721,7 +703,7 @@ function stallCard(s) {
       <p class="muted">${esc(s.desc)}</p>
       <div class="meta"><span class="muted">${esc(s.cat)}</span><span class="badge">${esc(s.prep)} min prep</span>${n ? `<span class="badge is-cart">${n} ${plural(n, 'item')} in your order</span>` : ''}</div>
     </div>
-    <button class="btn-primary" data-action="stall" data-v="${s.id}" aria-label="${label}">${n ? 'Continue Order' : 'View Menu'}</button>
+    <button class="${n ? 'btn-primary' : 'btn-secondary'}" data-action="stall" data-v="${s.id}" aria-label="${label}">${n ? 'Continue Order' : 'View Menu'}</button>
   </article>`;
 }
 function dishCard(i) {
@@ -733,7 +715,7 @@ function dishCard(i) {
       <p class="muted">at <b>${esc(s.name)}</b> · ${esc(i.cat)}</p>
       <div class="meta"><span class="price">${peso(i.price)}</span>${i.opts.length ? '<span class="badge">Customizable</span>' : ''}</div>
     </div>
-    <button class="btn-primary" data-action="goto-item" data-v="${i.id}" aria-label="View ${esc(i.name)} in the ${esc(s.name)} menu">View in Menu</button>
+    <button class="btn-secondary" data-action="goto-item" data-v="${i.id}" aria-label="View ${esc(i.name)} in the ${esc(s.name)} menu">View in Menu</button>
   </article>`;
 }
 function renderStalls() {
@@ -1069,7 +1051,7 @@ views.summary = () => {
     </div>`;
   }).join('');
   return `<section class="screen is-centered">
-    ${screenHead({ title: 'Your Order Summary', lede: `Show this to the staff at ${esc(o.stall)} to pay and place your order.`, center: true, icon: `<div class="tick">${ic.check}</div>` })}
+    ${screenHead({ title: 'Now Pay at the Stall', lede: `<span class="kiosk-only">Print a slip or note your order reference, then pay at ${esc(o.stall)}.</span><span class="mobile-only">Show this screen to the staff at ${esc(o.stall)} and pay there.</span> Your order isn’t placed until you pay.`, center: true })}
     <div class="confirm stage">
       <div class="card order-card">
         <span class="fact-label">Order Reference</span>
@@ -1094,15 +1076,18 @@ function renderSummary() {
   if (!box) return;
   box.innerHTML = `<div class="done-actions">
       <button class="btn-secondary btn-lg kiosk-only" id="printBtn" data-action="print">Print Slip</button>
-      <button class="btn-primary btn-lg" data-action="new-order">Start New Order</button>
+      <button class="btn-primary btn-lg" id="newBtn" data-action="new-order">Start New Order</button>
     </div>
-    <p class="muted kiosk-only">This screen clears itself after a minute of inactivity.</p>`;
+    <p class="muted kiosk-only">This screen clears after a minute of inactivity. You’ll get a warning first.</p>`;
   syncPrintButton();
 }
 function syncPrintButton() {
   const btn = $('printBtn');
   if (!btn) return;
   const printing = S.printStatus === 'printing';
+  const printFirst = !isCompact() && S.printStatus !== 'done';
+  btn.className = `${printFirst ? 'btn-primary' : 'btn-secondary'} btn-lg kiosk-only`;
+  $('newBtn').className = `${printFirst ? 'btn-secondary' : 'btn-primary'} btn-lg`;
   btn.textContent = PRINT_LABELS[S.printStatus] || 'Print Slip';
   ['aria-busy', 'aria-disabled'].forEach(attr => { if (printing) btn.setAttribute(attr, 'true'); else btn.removeAttribute(attr); });
 }
@@ -1195,7 +1180,7 @@ document.addEventListener('contextmenu', e => { if (!isCompact()) e.preventDefau
 let fitFrame = 0;
 window.addEventListener('resize', () => {
   cancelAnimationFrame(fitFrame);
-  fitFrame = requestAnimationFrame(() => { fitKiosk(); syncFabSafeArea(); });
+  fitFrame = requestAnimationFrame(() => { fitKiosk(); syncFabSafeArea(); syncPrintButton(); });
 });
 fitKiosk();
 renderScreen();
