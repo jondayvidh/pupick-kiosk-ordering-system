@@ -14,7 +14,6 @@ const FOUND_MS = 2400;
 const PRINT_MS = 2000;
 const PRINT_FAIL_RATE = .1;
 const MAX_QTY = 20;
-const BIRDS_SETTLE_MS = 4000;
 const STEP_NAMES = ['Stall', 'Menu', 'Review', 'Summary'];
 const STEP_OF = { stalls: 1, menu: 2, cart: 3, summary: 4 };
 const HERO_PHRASES = ['Pick a stall.', 'Pick a meal.', 'Pick it up.'];
@@ -674,19 +673,6 @@ views.home = () => `<section class="screen welcome">
       </div>
     </div>
   </section>`;
-function settleBirds() {
-  clearTimeout(timers.birds);
-  const art = document.querySelector('.hero-art');
-  const slow = step => {
-    if (!art.isConnected) return;
-    const loops = art.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations === Infinity);
-    if (!step) return loops.forEach(a => a.pause());
-    loops.forEach(a => a.updatePlaybackRate(step / 10));
-    timers.birds = setTimeout(slow, 100, step - 1);
-  };
-  timers.birds = setTimeout(slow, BIRDS_SETTLE_MS, 9);
-}
-hooks.home = settleBirds;
 function openHelp() {
   showModal(`${modalHead('How It Works')}
     <div class="modal-body scroll">
